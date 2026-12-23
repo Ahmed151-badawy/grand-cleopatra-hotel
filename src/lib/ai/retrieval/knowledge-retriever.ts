@@ -10,7 +10,7 @@ export interface SearchOptions {
   category?: "hotel" | "attractions" | "all";
 }
 
-const STOP_WORDS = new Set([
+export const STOP_WORDS = new Set([
   "a", "an", "the", "and", "or", "in", "into", "on", "at", "to", "for", "of", "with",
   "is", "are", "was", "were", "do", "does", "did", "can", "could", "would", "should",
   "i", "you", "your", "my", "we", "our", "it", "its", "what", "where", "how", "when",
@@ -110,6 +110,7 @@ export class KnowledgeRetriever {
 
     // 1. Keyword phrase & token matching (accumulated, up to 0.65)
     let keywordHits = 0;
+    const tokenHits = new Map<string, number>(); // best share per word, so "room" does not count again for every keyword that contains it
     for (const kw of keywords) {
       const kwLower = kw.toLowerCase();
 
@@ -125,10 +126,16 @@ export class KnowledgeRetriever {
       if (kwTokens.length > 0) {
         const tokenOverlap = significantTokens.filter((st) => kwTokens.includes(st));
         if (tokenOverlap.length > 0) {
-          keywordHits += tokenOverlap.length / kwTokens.length;
+          for (const token of new Set(tokenOverlap)) {
+            tokenHits.set(token, Math.max(tokenHits.get(token) || 0, 1 / kwTokens.length));
+          }
           matchedKeywords.push(...tokenOverlap);
         }
       }
+    }
+
+    for (const share of tokenHits.values()) {
+      keywordHits += share;
     }
 
     if (keywordHits > 0) {

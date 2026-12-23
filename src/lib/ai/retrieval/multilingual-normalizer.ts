@@ -84,9 +84,9 @@ export function tokenizeAndNormalize(text: string): string[] {
   const isArabic = /[\u0600-\u06FF]/.test(text);
   const normalized = isArabic ? normalizeArabicText(text.toLowerCase()) : normalizeLatinText(text);
 
-  // Split on non-alphanumeric (keeping Arabic letters)
+  // Split on non-alphanumeric (keeping Arabic letters), including Arabic punctuation and the curly quotes phones type
   const rawTokens = normalized
-    .split(/[\s,.;:!?()[\]{}"'\\/\-_*+=~`<>|]+/)
+    .split(/[\s,.;:!?()[\]{}"'\\/\-_*+=~`<>|¿¡؟،؛’‘“”«»…]+/)
     .filter((token) => token.length > 1);
 
   const tokens = new Set<string>();
