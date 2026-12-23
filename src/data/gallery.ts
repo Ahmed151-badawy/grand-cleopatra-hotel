@@ -53,7 +53,7 @@ export const galleryItems: GalleryItem[] = [
     title: "Single Room Private Sun Terrace",
     category: "rooms",
     categoryLabel: "Rooms & Suites",
-    image: "https://images.unsplash.com/photo-1540518614846-7ede433c4ef0?auto=format&fit=crop&w=1200&q=85",
+    image: "https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=1200&q=85",
     description: "Private outdoor sun terrace with panoramic vistas over the West Bank date palms.",
   },
   {

@@ -6,6 +6,7 @@ import {
 } from "../types";
 import { defaultKnowledgeRetriever } from "../retrieval/knowledge-retriever";
 import { detectLanguage } from "../retrieval/multilingual-normalizer";
+import { buildSearchQuery } from "../retrieval/follow-up";
 import { getAIProvider } from "../providers/provider";
 import { buildConciergeSystemPrompt } from "../prompts/system-prompts";
 import { defaultConversationMemory, ConversationMemory } from "./conversation-memory";
@@ -71,9 +72,11 @@ export class ConciergeEngine {
     const intent = classifyIntent(rawInput, detectedLang);
 
     // 5. Context Enrichment for Follow-Up Queries
-    // If the message is short or ambiguous (e.g. "How much is it?", "Does it have a balcony?"),
-    // check the last assistant/user turn to append subject context for search.
-    const enrichedQuery = this.enrichQueryWithHistory(rawInput, history);
+    // "How much is it?" is searched together with the last question that named a topic; a new topic is searched on its own.
+    const enrichedQuery = buildSearchQuery(
+      rawInput,
+      history.filter((m) => m.role === "user").map((m) => m.content)
+    );
 
     // 6. Knowledge Base Retrieval
     const retrieved = await defaultKnowledgeRetriever.search(enrichedQuery, {
@@ -170,30 +173,6 @@ export class ConciergeEngine {
       requiresHumanConfirmation: requiresOwnerConfirmation,
       whatsappHandoff,
     };
-  }
-
-  /**
-   * Enriches short or referential follow-up queries with recent conversational subject.
-   */
-  private enrichQueryWithHistory(rawQuery: string, history: ChatMessage[]): string {
-    if (history.length === 0) {
-      return rawQuery;
-    }
-
-    const hasReferential = /\b(it|this|that|these|the room|they|its|does it|is it)\b/i.test(rawQuery);
-    const words = rawQuery.split(/\s+/).length;
-
-    if (words < 14 || hasReferential) {
-      const lastUserMessage = [...history]
-        .reverse()
-        .find((m) => m.role === "user");
-
-      if (lastUserMessage) {
-        return `${rawQuery} ${lastUserMessage.content}`;
-      }
-    }
-
-    return rawQuery;
   }
 
   /**

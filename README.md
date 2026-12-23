@@ -109,7 +109,7 @@ Cleopatra AI is an enterprise-grade AI assistant integrated into the website via
   - Budget-differentiated recommendations (local passenger ferry for budget travelers vs air-conditioned private vehicles for luxury tiers).
 
 - **Zero-Hallucination Grounded Knowledge Retrieval (RAG)**:
-  - Backed by an audited knowledge base of 18 hotel facts and 10 major Luxor archaeological monuments.
+  - Backed by an audited knowledge base of 19 hotel facts and 10 major Luxor archaeological monuments.
   - Strict truthfulness enforcement: The concierge explicitly states when an amenity is not available (e.g., clarifying that the hotel has no swimming pool) and never fabricates prices or live room inventory.
   - Dynamic disclaimer banners and direct WhatsApp front-desk handoffs whenever human confirmation is required.
 
@@ -163,7 +163,7 @@ flowchart TD
     end
     
     subgraph KB ["Audited Knowledge Base"]
-        HotelKB["18 Verified Hotel Records"]
+        HotelKB["19 Verified Hotel Records"]
         LuxorKB["10 Verified Monument Records"]
     end
 
@@ -250,7 +250,7 @@ grand-cleopatra-hotel/
 │           │   ├── rate-limiter.ts           # Sliding-window rate limiter
 │           │   └── sanitizer.ts              # XSS & HTML tag sanitizer
 │           └── datasets/
-│               ├── hotel-knowledge.json      # 18 audited hotel facts
+│               ├── hotel-knowledge.json      # 19 audited hotel facts
 │               ├── luxor-knowledge.json      # 10 verified archaeological monuments
 │               └── evaluation-dataset.json   # Ground truth benchmark suite
 ├── scripts/
@@ -270,7 +270,7 @@ grand-cleopatra-hotel/
 | :--- | :--- |
 | **Framework** | **Next.js 16.4.5** (App Router, Turbopack, Partial Prerendering) |
 | **Runtime & Language** | **Node.js 20+** & **TypeScript 5** (Strict mode) |
-| **UI & Styling** | **Tailwind CSS v4**, **Framer Motion**, **Lucide React** |
+| **UI & Styling** | **Tailwind CSS v4**, **Lucide React** |
 | **Forms & Validation** | **React Hook Form**, **Zod** |
 | **AI Runtime** | **Ollama** (`qwen2.5:3b` optional local LLM) + Grounded Fallback Engine |
 | **Retrieval (RAG)** | Custom multilingual lexical retrieval + E5 embedding adapter |

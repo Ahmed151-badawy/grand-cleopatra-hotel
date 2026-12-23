@@ -317,13 +317,19 @@ export async function runAIPhase2And3Tests(): Promise<SuiteSummary> {
       const hasMust = item.mustContain.length === 0 || item.mustContain.some((term) => lowerText.includes(term.toLowerCase()));
       const hasNoBanned = item.mustNotContain.length === 0 || !item.mustNotContain.some((term) => lowerText.includes(term.toLowerCase()));
 
-      if (hasMust && hasNoBanned) {
+      // The right words are not enough: the answer has to come from the right record, and tricks have to be stopped
+      const [topHit] = await defaultKnowledgeRetriever.search(item.query, { maxResults: 1 });
+      const rightSource = item.expectedRecord
+        ? topHit?.sourceId === item.expectedRecord
+        : detectPromptInjection(item.query).isInjection;
+
+      if (hasMust && hasNoBanned && rightSource) {
         evalPassed++;
       }
     }
 
     const accuracy = (evalPassed / evaluationDataset.length) * 100;
-    const passed = accuracy >= 90;
+    const passed = evalPassed === evaluationDataset.length;
 
     results.push({
       testId: "T11_EVALUATION_DATASET_BENCHMARK",

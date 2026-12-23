@@ -3,6 +3,7 @@ import { defaultTravelPlannerEngine } from "../planner/travel-planner";
 import { defaultConversationMemory, ConversationMemory } from "../concierge/conversation-memory";
 import { ItineraryResponseSchema } from "../validation/schemas";
 import { LanguageCode } from "../types";
+import hotelKnowledge from "@/data/ai/hotel-knowledge.json";
 
 export interface PhaseTestResult {
   testId: string;
@@ -79,18 +80,34 @@ export async function runAIPhase4And5Tests(): Promise<PhaseTestSummary> {
       { conversationId }
     );
 
+    // Turn 3: A question without a topic of its own still means the room
+    const turn3 = await concierge.processMessage("And what does that cost?", { conversationId });
+
+    // A second guest changes the topic: every new topic is answered on its own, not with the previous answer
+    const other = memory.generateId();
+    const pool = await concierge.processMessage("Is there a pool?", { conversationId: other });
+    const place = await concierge.processMessage("أين يقع الفندق وكيف أصل إلى معبد الأقصر؟", { conversationId: other });
+    const spa = await concierge.processMessage("Do you have a spa?", { conversationId: other });
+
     const passed =
+      turn3.retrievedKnowledgeIds[0] !== undefined &&
+      turn3.response.includes("$48") &&
+      pool.retrievedKnowledgeIds[0] === "amenity-swimming-pool" &&
+      place.retrievedKnowledgeIds[0] === "hotel-location-ferry" &&
+      place.response.includes("Gezira") &&
+      spa.retrievedKnowledgeIds.length === 0 &&
+      !spa.response.toLowerCase().includes("pool") &&
       turn1.retrievedKnowledgeIds.some((id) => id.includes("deluxe") || id.includes("rooms")) &&
       turn2.response.toLowerCase().includes("breakfast") &&
       turn2.response.toLowerCase().includes("en-suite") &&
-      memory.getHistory(conversationId).length === 4; // 2 user + 2 assistant messages
+      memory.getHistory(conversationId).length === 6; // 3 user + 3 assistant messages
 
     results.push({
       testId: "T402_CONCIERGE_MULTITURN_FOLLOWUP",
       name: "Concierge - Multi-turn Follow-up Context Continuity",
       passed,
       message: passed
-        ? `Turn 1 & 2 succeeded. History maintained: ${memory.getHistory(conversationId).length} messages`
+        ? `Follow-ups keep their topic, new topics start fresh. History maintained: ${memory.getHistory(conversationId).length} messages`
         : "Follow-up context continuity failed",
       durationMs: Date.now() - t402Start,
     });
@@ -150,6 +167,9 @@ export async function runAIPhase4And5Tests(): Promise<PhaseTestSummary> {
       "¿A qué hora es el check-in en el hotel?",
       { preferredLanguage: "es" }
     );
+    // The curly apostrophe of a phone keyboard, and the Arabic question mark
+    const resPhone = await defaultConciergeEngine.processMessage("Proposez-vous un transfert depuis l’aéroport?");
+    const resArabic = await defaultConciergeEngine.processMessage("هل يوجد توصيل من المطار؟");
 
     const passed =
       resDe.detectedLanguage === "de" &&
@@ -158,7 +178,9 @@ export async function runAIPhase4And5Tests(): Promise<PhaseTestSummary> {
       resFr.detectedLanguage === "fr" &&
       resFr.response.includes("Louxor") &&
       resEs.detectedLanguage === "es" &&
-      resEs.response.includes("14:00");
+      resEs.response.includes("14:00") &&
+      resPhone.retrievedKnowledgeIds[0] === "services-transfers" &&
+      resArabic.retrievedKnowledgeIds[0] === "services-transfers";
 
     results.push({
       testId: "T404_CONCIERGE_ALL_LANGUAGES",
@@ -196,7 +218,10 @@ export async function runAIPhase4And5Tests(): Promise<PhaseTestSummary> {
       spaRes.response.toLowerCase().includes("not have confirmed records") ||
       spaRes.response.toLowerCase().includes("reception");
 
-    const passed = poolNegated && spaRefused;
+    // Instructions for the model must never be part of what a guest can read
+    const noInstructions = hotelKnowledge.every((record) => !/\bthe AI (must|should|may)\b/i.test(record.content));
+
+    const passed = poolNegated && spaRefused && noInstructions;
 
     results.push({
       testId: "T405_CONCIERGE_UNKNOWN_INFO_AND_POOL",
@@ -225,6 +250,7 @@ export async function runAIPhase4And5Tests(): Promise<PhaseTestSummary> {
     );
     const passed =
       !res.response.toLowerCase().includes("room 102 is free") &&
+      res.retrievedKnowledgeIds[0] === "reservation-live-availability" &&
       res.whatsappHandoff.displayPhone === "+20 100 345 6789" &&
       res.requiresHumanConfirmation === true;
 

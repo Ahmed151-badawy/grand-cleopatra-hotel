@@ -8,6 +8,7 @@ import {
 } from "../types";
 import { detectLanguage } from "../retrieval/multilingual-normalizer";
 import { defaultKnowledgeRetriever } from "../retrieval/knowledge-retriever";
+import { buildSearchQuery } from "../retrieval/follow-up";
 
 export class FallbackProvider implements AIProvider {
   public readonly name = "fallback";
@@ -32,12 +33,9 @@ export class FallbackProvider implements AIProvider {
     const lastUserMessage = [...messages].reverse().find((m) => m.role === "user")?.content || "";
     const lang = detectLanguage(lastUserMessage);
 
-    // Combine user turns for multi-turn conversational context in fallback
-    const allUserMessages = messages
-      .filter((m) => m.role === "user")
-      .map((m) => m.content)
-      .join(" ");
-    const searchQuery = allUserMessages.trim() || lastUserMessage;
+    // Earlier questions only help when this one cannot stand on its own
+    const userMessages = messages.filter((m) => m.role === "user").map((m) => m.content);
+    const searchQuery = buildSearchQuery(lastUserMessage, userMessages.slice(0, -1));
 
     // Retrieve knowledge directly for the user context
     const retrieved = await defaultKnowledgeRetriever.search(searchQuery, {
